@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Binance Futures Trading Bot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --bg-panel: rgba(30, 41, 59, 0.7);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.1) 0px, transparent 50%);
+            padding: 2rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--bg-panel);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 2.5rem;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #60a5fa, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.9rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: var(--text-muted);
+        }
+
+        .form-control {
+            width: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border);
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+
+        .row {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .col {
+            flex: 1;
+        }
+
+        .btn-submit {
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px -10px rgba(59, 130, 246, 0.6);
+        }
+
+        .btn-submit:active {
+            transform: translateY(0);
+        }
+
+        /* Toggle styles for Buy/Sell */
+        .side-toggle {
+            display: flex;
+            background: rgba(15, 23, 42, 0.6);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+
+        .side-toggle input[type="radio"] {
+            display: none;
+        }
+
+        .side-toggle label {
+            flex: 1;
+            text-align: center;
+            padding: 0.75rem;
+            cursor: pointer;
+            margin: 0;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        #side-buy:checked + label {
+            background-color: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        #side-sell:checked + label {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+        }
+
+        /* Result Alert */
+        .alert {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 12px;
+            display: none;
+            animation: slideUp 0.4s ease;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .alert.error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        .alert.success {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            color: #6ee7b7;
+        }
+        
+        .alert strong {
+            display: block;
+            margin-bottom: 0.25rem;
+            color: white;
+        }
+
+        .price-group {
+            transition: opacity 0.3s ease, height 0.3s ease;
+        }
+        
+        .price-group.hidden {
+            opacity: 0;
+            height: 0;
+            margin-bottom: 0;
+            overflow: hidden;
+        }
+
+        /* Loader */
+        .loader {
+            display: none;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1>Futures Trading Bot</h1>
+            <p>Execute Testnet Orders instantly</p>
+        </div>
+
+        <form id="tradeForm">
+            <div class="form-group">
+                <label>Side</label>
+                <div class="side-toggle">
+                    <input type="radio" id="side-buy" name="side" value="BUY" checked>
+                    <label for="side-buy">BUY (Long)</label>
+                    <input type="radio" id="side-sell" name="side" value="SELL">
+                    <label for="side-sell">SELL (Short)</label>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col form-group">
+                    <label for="symbol">Symbol</label>
+                    <input type="text" id="symbol" class="form-control" value="BTCUSDT" required placeholder="e.g. BTCUSDT">
+                </div>
+                <div class="col form-group">
+                    <label for="type">Order Type</label>
+                    <select id="type" class="form-control">
+                        <option value="MARKET">Market</option>
+                        <option value="LIMIT">Limit</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col form-group">
+                    <label for="quantity">Quantity</label>
+                    <input type="number" id="quantity" class="form-control" step="0.001" value="0.001" required>
+                </div>
+                <div class="col form-group price-group hidden" id="priceGroup">
+                    <label for="price">Limit Price</label>
+                    <input type="number" id="price" class="form-control" step="0.1" placeholder="e.g. 60000">
+                </div>
+            </div>
+
+            <button type="submit" class="btn-submit" id="submitBtn">
+                <span id="btnText">Place Order</span>
+                <div class="loader" id="loader"></div>
+            </button>
+        </form>
+
+        <div id="resultAlert" class="alert"></div>
+    </div>
+
+    <script>
+        const typeSelect = document.getElementById('type');
+        const priceGroup = document.getElementById('priceGroup');
+        const form = document.getElementById('tradeForm');
+        const btnText = document.getElementById('btnText');
+        const loader = document.getElementById('loader');
+        const resultAlert = document.getElementById('resultAlert');
+
+        // Toggle Price field based on Order Type
+        typeSelect.addEventListener('change', (e) => {
+            if(e.target.value === 'LIMIT') {
+                priceGroup.classList.remove('hidden');
+                document.getElementById('price').required = true;
+            } else {
+                priceGroup.classList.add('hidden');
+                document.getElementById('price').required = false;
+                document.getElementById('price').value = '';
+            }
+        });
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            // UI Loading state
+            btnText.style.display = 'none';
+            loader.style.display = 'block';
+            resultAlert.style.display = 'none';
+            resultAlert.className = 'alert';
+            
+            const payload = {
+                symbol: document.getElementById('symbol').value,
+                side: document.querySelector('input[name="side"]:checked').value,
+                type: document.getElementById('type').value,
+                quantity: document.getElementById('quantity').value,
+                price: document.getElementById('price').value
+            };
+
+            try {
+                const response = await fetch('/trade', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                
+                const data = await response.json();
+                
+                resultAlert.style.display = 'block';
+                
+                if(response.ok && data.success) {
+                    resultAlert.classList.add('success');
+                    resultAlert.innerHTML = `
+                        <strong>Order Placed Successfully!</strong>
+                        Order ID: ${data.order_id}<br>
+                        Status: ${data.status}<br>
+                        Executed Qty: ${data.executed_qty}
+                    `;
+                } else {
+                    resultAlert.classList.add('error');
+                    resultAlert.innerHTML = `<strong>Error</strong>${data.error}`;
+                }
+            } catch (err) {
+                resultAlert.style.display = 'block';
+                resultAlert.classList.add('error');
+                resultAlert.innerHTML = `<strong>Network Error</strong>Failed to connect to the server.`;
+            } finally {
+                // Reset UI
+                btnText.style.display = 'block';
+                loader.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
